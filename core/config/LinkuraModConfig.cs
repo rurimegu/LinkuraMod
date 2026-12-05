@@ -130,20 +130,20 @@ public static class LinkuraModConfig {
 
     ModSettingsBindingWriteEvents.SubscribeValueWrittenWhileNodeAlive(root, binding => {
       if (!ReferenceEquals(binding, _kahoSkinBinding)) return;
-      UpdatePreviewSkin(sprite, validationLabel, _kahoSkinBinding.Read());
+      UpdatePreviewSkin(root, sprite, validationLabel, _kahoSkinBinding.Read());
     });
 
     root.TreeEntered += () => {
       Callable.From(() => {
         if (!GodotObject.IsInstanceValid(root)) return;
-        UpdatePreviewSkin(sprite, validationLabel, _kahoSkinBinding.Read());
+        UpdatePreviewSkin(root, sprite, validationLabel, _kahoSkinBinding.Read());
       }).CallDeferred();
     };
 
     return root;
   }
 
-  private static void UpdatePreviewSkin(MegaSprite sprite, ValidationLabel label, string skinName) {
+  private static void UpdatePreviewSkin(Node host, MegaSprite sprite, ValidationLabel label, string skinName) {
     MegaSkeletonDataResource data;
     if (string.IsNullOrEmpty(skinName) || skinName == SpineSkinLoader.BUILTIN_SKIN_LABEL) {
       var raw = ResourceLoader.Load("res://LinkuraMod/spines/kaho/kaho.tres");
@@ -162,7 +162,8 @@ public static class LinkuraModConfig {
 
     string idleAnim = LinkuraAnimation.MAPPED_ANIMATIONS.GetValueOrDefault(LinkuraAnimation.VANILLA_ANIM_IDLE)
       ?? "quest_dance_general00";
-    GameApiCompat.SetSpineAnimation(sprite.GetAnimationState(), idleAnim, true);
+    GameApiCompat.RunWhenSpineReady(host, sprite, state =>
+      GameApiCompat.SetSpineAnimation(state, idleAnim, true));
   }
 
   private static void ValidateSkinAnimations(MegaSkeletonDataResource data, string skinName, ValidationLabel label) {
