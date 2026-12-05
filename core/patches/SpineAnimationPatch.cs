@@ -21,13 +21,17 @@ public class SpineAnimStateCachePatch : IPatchMethod {
   private const string LINKURA_DETECT_ANIM = "quest_dance_mentaldown";
   internal static readonly HashSet<ulong> LinkuraStateIds = [];
 
-  public static ModPatchTarget[] GetTargets() =>
-    [new(typeof(MegaSprite), nameof(MegaSprite.GetAnimationState))];
+  public static ModPatchTarget[] GetTargets() => [
+    new(typeof(MegaSprite), nameof(MegaSprite.GetAnimationState)),
+    new(typeof(MegaSprite), "TryGetAnimationState", ignoreIfMissing: true),
+  ];
 
   public static void Postfix(MegaSprite __instance, MegaAnimationState __result) {
     if (__result?.BoundObject != null && __instance.HasAnimation(LINKURA_DETECT_ANIM)) {
-      LinkuraStateIds.Add(__result.BoundObject.GetInstanceId());
-      LinkuraMod.Logger.Debug($"[SpineAnimationPatch] Registered Linkura animation state id={__result.BoundObject.GetInstanceId()}");
+      ulong stateId = __result.BoundObject.GetInstanceId();
+      if (LinkuraStateIds.Add(stateId)) {
+        LinkuraMod.Logger.Debug($"[SpineAnimationPatch] Registered Linkura animation state id={stateId}");
+      }
     }
   }
 }

@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using RuriMegu.Core.Utils;
 
 namespace RuriMegu.Core.Relics.Kaho.Rare;
 
@@ -29,7 +30,7 @@ public class ShoppingMall : KahoRelic {
     if (player != Owner) return false;
     if (room == null || !room.RoomType.IsCombatRoom()) return false;
     if (room.RoomType == RoomType.Boss && player.RunState.CurrentActIndex >= player.RunState.Acts.Count - 1) return false;
-    rewards.Add(new CardReward(CardCreationOptions.ForRoom(player, room.RoomType), 3, player));
+    rewards.Add(GameApiCompat.CreateCardReward(CardCreationOptions.ForRoom(player, room.RoomType), 3, player));
     return true;
   }
 

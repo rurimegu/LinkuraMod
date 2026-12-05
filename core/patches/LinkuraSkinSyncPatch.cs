@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Bindings.MegaSpine;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
@@ -31,6 +34,16 @@ public static class LinkuraSkinSyncHelper {
       LinkuraNetwork.SetState(actualSender, msg);
     });
   }
+
+  public static ModPatchTarget[] GetInstanceConstructorTargets(Type targetType) {
+    ConstructorInfo[] ctors = targetType.GetConstructors(
+      BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+    return Array.ConvertAll(ctors, ctor => new ModPatchTarget(
+      targetType,
+      ".ctor",
+      Array.ConvertAll(ctor.GetParameters(), p => p.ParameterType),
+      HarmonyLib.MethodType.Constructor));
+  }
 }
 
 public class NetClientGameServiceConstructorPatch : IPatchMethod {
@@ -39,7 +52,7 @@ public class NetClientGameServiceConstructorPatch : IPatchMethod {
   public static bool IsCritical => false;
 
   public static ModPatchTarget[] GetTargets() =>
-    [new(typeof(NetClientGameService), ".ctor", HarmonyLib.MethodType.Constructor)];
+    LinkuraSkinSyncHelper.GetInstanceConstructorTargets(typeof(NetClientGameService));
 
   public static void Postfix(NetClientGameService __instance) =>
     LinkuraSkinSyncHelper.RegisterNetworkStateHandler(__instance);
@@ -51,7 +64,7 @@ public class NetHostGameServiceConstructorPatch : IPatchMethod {
   public static bool IsCritical => false;
 
   public static ModPatchTarget[] GetTargets() =>
-    [new(typeof(NetHostGameService), ".ctor", HarmonyLib.MethodType.Constructor)];
+    LinkuraSkinSyncHelper.GetInstanceConstructorTargets(typeof(NetHostGameService));
 
   public static void Postfix(NetHostGameService __instance) =>
     LinkuraSkinSyncHelper.RegisterNetworkStateHandler(__instance);
@@ -101,8 +114,10 @@ public class MerchantRoomAfterLoadedPatch : IPatchMethod {
     IReadOnlyList<NMerchantCharacter> visuals = __instance.PlayerVisuals;
     for (int i = 0; i < visuals.Count && i < players.Count; i++) {
       if (visuals[i] is NLinkuraMerchantCharacter character) {
-        LinkuraNetwork.ApplySyncedSkin(character.GetNode<Node2D>("SpineSprite"), players[i].NetId);
-        character.PlayAnimation(LinkuraAnimation.VANILLA_ANIM_RELAXED_LOOP, loop: true);
+        Node2D spineNode = character.GetNode<Node2D>("SpineSprite");
+        LinkuraNetwork.ApplySyncedSkin(spineNode, players[i].NetId);
+        GameApiCompat.RunWhenSpineReady(character, new MegaSprite(spineNode), _ =>
+          character.PlayAnimation(LinkuraAnimation.VANILLA_ANIM_RELAXED_LOOP, loop: true));
       }
     }
   }
